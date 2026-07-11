@@ -1,0 +1,1201 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Часы PRO</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: linear-gradient(135deg, #0f1624 0%, #1a2332 100%);
+    color: #e8eef7;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 { margin-bottom: 20px; font-weight: 300; letter-spacing: 2px; }
+  nav {
+    display: flex; gap: 4px;
+    background: rgba(255,255,255,0.05);
+    padding: 6px; border-radius: 12px;
+    margin-bottom: 30px; flex-wrap: wrap; justify-content: center;
+    max-width: 900px;
+  }
+  nav button {
+    background: transparent; border: none;
+    color: #8a9bb0; padding: 10px 14px;
+    border-radius: 8px; cursor: pointer;
+    font-size: 13px; transition: all 0.2s;
+  }
+  nav button:hover { color: #fff; }
+  nav button.active {
+    background: #2563eb; color: #fff;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.4);
+  }
+  .panel {
+    display: none;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px; padding: 30px;
+    min-width: 420px; max-width: 700px; width: 100%;
+    text-align: center; backdrop-filter: blur(10px);
+  }
+  .panel.active { display: block; }
+  .big-time {
+    font-size: 68px; font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 2px; margin: 20px 0;
+  }
+  .date { color: #8a9bb0; font-size: 18px; }
+  .controls { display: flex; gap: 10px; justify-content: center; margin-top: 20px; flex-wrap: wrap; }
+  button.btn {
+    background: #2563eb; color: #fff; border: none;
+    padding: 12px 24px; border-radius: 10px;
+    font-size: 14px; cursor: pointer; transition: all 0.2s;
+  }
+  button.btn:hover { background: #1d4ed8; transform: translateY(-1px); }
+  button.btn.secondary { background: #374151; }
+  button.btn.secondary:hover { background: #4b5563; }
+  button.btn.danger { background: #dc2626; }
+  button.btn.danger:hover { background: #b91c1c; }
+  button.btn.success { background: #10b981; }
+  button.btn.success:hover { background: #059669; }
+  input[type="number"], input[type="time"], input[type="date"], input[type="text"] {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff; padding: 10px 14px;
+    border-radius: 8px; font-size: 15px;
+    text-align: center; width: 80px;
+  }
+  input[type="time"], input[type="date"], input[type="text"] { width: auto; }
+  input:focus { outline: 2px solid #2563eb; }
+  .time-inputs { display: flex; gap: 8px; justify-content: center; align-items: center; margin: 15px 0; flex-wrap: wrap; }
+  .time-inputs label { color: #8a9bb0; font-size: 12px; display: block; margin-top: 4px; }
+  .laps { max-height: 200px; overflow-y: auto; margin-top: 20px; text-align: left; }
+  .lap {
+    display: flex; justify-content: space-between;
+    padding: 8px 14px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-variant-numeric: tabular-nums;
+  }
+  .world-search {
+    width: 100%; padding: 10px 14px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #fff; border-radius: 8px;
+    font-size: 15px; margin-bottom: 15px;
+  }
+  .world-clocks { display: flex; flex-direction: column; gap: 8px; max-height: 500px; overflow-y: auto; }
+  .city-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: rgba(255,255,255,0.04);
+    border-radius: 10px;
+  }
+  .city-name { font-size: 14px; }
+  .city-time { font-size: 18px; font-variant-numeric: tabular-nums; font-weight: 300; }
+  .city-diff { font-size: 11px; color: #8a9bb0; }
+  .alarm-list { margin-top: 20px; text-align: left; }
+  .alarm-item {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 10px 14px; background: rgba(255,255,255,0.04);
+    border-radius: 8px; margin-bottom: 6px;
+  }
+  .counter-box {
+    background: rgba(37,99,235,0.1);
+    border: 1px solid rgba(37,99,235,0.3);
+    padding: 20px; border-radius: 12px; margin-top: 20px;
+  }
+  .counter-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 10px; margin-top: 15px;
+  }
+  .counter-cell { text-align: center; }
+  .counter-num { font-size: 32px; font-weight: 300; font-variant-numeric: tabular-nums; }
+  .counter-label { font-size: 11px; color: #8a9bb0; text-transform: uppercase; letter-spacing: 1px; }
+  .section-title { color: #8a9bb0; font-size: 12px; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 15px; }
+  .mode-selector { display: flex; gap: 8px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
+  .mode-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #8a9bb0; padding: 8px 16px;
+    border-radius: 8px; cursor: pointer;
+    transition: all 0.2s; font-size: 13px;
+  }
+  .mode-btn.active { background: #2563eb; color: #fff; border-color: #2563eb; }
+  .sound-selector { display: flex; gap: 6px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+  .sound-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #8a9bb0; padding: 6px 12px;
+    border-radius: 6px; cursor: pointer;
+    font-size: 12px; transition: all 0.2s;
+  }
+  .sound-btn.active { background: #10b981; color: #fff; border-color: #10b981; }
+  .stat-grid {
+    display: grid; grid-template-columns: repeat(2, 1fr);
+    gap: 10px; margin-top: 15px;
+  }
+  .stat-cell {
+    background: rgba(255,255,255,0.04);
+    padding: 12px; border-radius: 10px;
+    text-align: center;
+  }
+  .stat-num { font-size: 22px; font-weight: 300; color: #60a5fa; font-variant-numeric: tabular-nums; }
+  .stat-label { font-size: 11px; color: #8a9bb0; margin-top: 4px; }
+  .breath-circle {
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #2563eb 0%, #1e40af 100%);
+    margin: 30px auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: #fff;
+    transition: transform 4s ease-in-out;
+    box-shadow: 0 0 60px rgba(37,99,235,0.5);
+  }
+  .breath-circle.inhale { transform: scale(1.4); }
+  .breath-circle.hold { transform: scale(1.4); }
+  .breath-circle.exhale { transform: scale(0.8); }
+  .metronome-pendulum {
+    width: 4px; height: 150px;
+    background: linear-gradient(to bottom, #60a5fa, #2563eb);
+    margin: 20px auto;
+    transform-origin: top center;
+    border-radius: 2px;
+    transition: transform 0.1s linear;
+  }
+  .metronome-pendulum.left { transform: rotate(-30deg); }
+  .metronome-pendulum.right { transform: rotate(30deg); }
+  .pomodoro-display {
+    font-size: 90px; font-weight: 200;
+    font-variant-numeric: tabular-nums;
+    margin: 20px 0;
+  }
+  .pomodoro-status {
+    font-size: 18px; color: #60a5fa;
+    margin-bottom: 20px;
+  }
+  .pomodoro-rounds {
+    display: flex; gap: 6px; justify-content: center;
+    margin: 15px 0;
+  }
+  .pomodoro-dot {
+    width: 12px; height: 12px; border-radius: 50%;
+    background: rgba(255,255,255,0.1);
+  }
+  .pomodoro-dot.done { background: #10b981; }
+  .pomodoro-dot.active { background: #2563eb; animation: pulse 1s infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.5; } }
+  .cooking-presets {
+    display: flex; gap: 8px; justify-content: center;
+    flex-wrap: wrap; margin: 15px 0;
+  }
+  .preset-btn {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.15);
+    color: #e8eef7; padding: 8px 14px;
+    border-radius: 8px; cursor: pointer;
+    font-size: 13px; transition: all 0.2s;
+  }
+  .preset-btn:hover { background: rgba(255,255,255,0.15); }
+  .moon-display {
+    font-size: 120px; margin: 20px 0;
+    text-shadow: 0 0 30px rgba(255,255,255,0.3);
+  }
+  .moon-info {
+    background: rgba(255,255,255,0.04);
+    padding: 15px; border-radius: 10px;
+    margin-top: 15px;
+  }
+  .fullscreen-btn {
+    position: fixed; top: 20px; right: 20px;
+    background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.2);
+    color: #fff; padding: 8px 12px;
+    border-radius: 8px; cursor: pointer;
+    z-index: 100;
+  }
+  .fullscreen-mode {
+    position: fixed; top: 0; left: 0;
+    width: 100vw; height: 100vh;
+    background: #000; z-index: 1000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+  }
+  .fullscreen-mode .big-time { font-size: 200px; }
+  .fullscreen-mode .date { font-size: 32px; }
+  .fullscreen-close {
+    position: absolute; top: 20px; right: 20px;
+    background: rgba(255,255,255,0.1);
+    border: none; color: #fff;
+    padding: 10px 20px; border-radius: 8px;
+    cursor: pointer; font-size: 16px;
+  }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-thumb { background: #374151; border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<button class="fullscreen-btn" onclick="toggleFullscreen()">⛶ Полный экран</button>
+
+<h1>⏱ ЧАСЫ PRO</h1>
+
+<nav>
+  <button class="tab-btn active" data-tab="clock">🕐 Часы</button>
+  <button class="tab-btn" data-tab="timer">⏳ Таймер</button>
+  <button class="tab-btn" data-tab="stopwatch">⏱ Секундомер</button>
+  <button class="tab-btn" data-tab="world">🌍 Мировые</button>
+  <button class="tab-btn" data-tab="alarm">⏰ Будильник</button>
+  <button class="tab-btn" data-tab="counter1">📅 От даты</button>
+  <button class="tab-btn" data-tab="counter2">📆 Между датами</button>
+  <button class="tab-btn" data-tab="age">🎂 Возраст</button>
+  <button class="tab-btn" data-tab="breath">🧘 Дыхание</button>
+  <button class="tab-btn" data-tab="metronome">🎵 Метроном</button>
+  <button class="tab-btn" data-tab="pomodoro">🍅 Помодоро</button>
+  <button class="tab-btn" data-tab="moon">🌙 Луна</button>
+</nav>
+
+<!-- Часы -->
+<div class="panel active" id="clock">
+  <div class="section-title">Текущее время</div>
+  <div class="big-time" id="nowTime">00:00:00</div>
+  <div class="date" id="nowDate">—</div>
+  <div style="margin-top:20px; color:#8a9bb0; font-size:14px">
+    День года: <span id="dayOfYear">—</span> · 
+    Неделя: <span id="weekNum">—</span>
+  </div>
+</div>
+
+<!-- Таймер -->
+<div class="panel" id="timer">
+  <div class="section-title">Таймер обратного отсчёта</div>
+  <div class="cooking-presets">
+    <button class="preset-btn" data-sec="60">1 мин</button>
+    <button class="preset-btn" data-sec="180">3 мин</button>
+    <button class="preset-btn" data-sec="300">5 мин</button>
+    <button class="preset-btn" data-sec="600">10 мин</button>
+    <button class="preset-btn" data-sec="900">15 мин</button>
+    <button class="preset-btn" data-sec="1800">30 мин</button>
+  </div>
+  <div class="time-inputs">
+    <div><input type="number" id="tH" min="0" max="99" value="0"><label>часы</label></div>
+    <span>:</span>
+    <div><input type="number" id="tM" min="0" max="59" value="5"><label>минуты</label></div>
+    <span>:</span>
+    <div><input type="number" id="tS" min="0" max="59" value="0"><label>секунды</label></div>
+  </div>
+  <div class="big-time" id="timerDisplay">00:05:00</div>
+  <div class="sound-selector" id="timerSounds">
+    <button class="sound-btn active" data-sound="beep">Короткий</button>
+    <button class="sound-btn" data-sound="bell">Колокол</button>
+    <button class="sound-btn" data-sound="alarm">Будильник</button>
+    <button class="sound-btn" data-sound="chime">Мелодия</button>
+    <button class="sound-btn" data-sound="gong">Гонг</button>
+    <button class="sound-btn" data-sound="siren">Сирена</button>
+  </div>
+  <div class="controls">
+    <button class="btn" id="timerStart">Старт</button>
+    <button class="btn secondary" id="timerPause">Пауза</button>
+    <button class="btn danger" id="timerReset">Сброс</button>
+  </div>
+</div>
+
+<!-- Секундомер -->
+<div class="panel" id="stopwatch">
+  <div class="section-title">Секундомер</div>
+  <div class="big-time" id="swDisplay">00:00:00.00</div>
+  <div class="controls">
+    <button class="btn" id="swStart">Старт</button>
+    <button class="btn secondary" id="swLap">Круг</button>
+    <button class="btn danger" id="swReset">Сброс</button>
+  </div>
+  <div class="laps" id="swLaps"></div>
+</div>
+
+<!-- Мировые -->
+<div class="panel" id="world">
+  <div class="section-title">Мировое время · <span id="cityCount">0</span> городов</div>
+  <input type="text" class="world-search" id="worldSearch" placeholder="🔍 Поиск города...">
+  <div class="world-clocks" id="worldList"></div>
+</div>
+
+<!-- Будильник -->
+<div class="panel" id="alarm">
+  <div class="section-title">Будильник</div>
+  <div class="time-inputs">
+    <input type="time" id="alarmTime" value="07:00">
+    <button class="btn" id="alarmAdd">Добавить</button>
+  </div>
+  <div class="sound-selector" id="alarmSounds">
+    <button class="sound-btn active" data-sound="beep">Короткий</button>
+    <button class="sound-btn" data-sound="bell">Колокол</button>
+    <button class="sound-btn" data-sound="alarm">Будильник</button>
+    <button class="sound-btn" data-sound="chime">Мелодия</button>
+    <button class="sound-btn" data-sound="gong">Гонг</button>
+    <button class="sound-btn" data-sound="siren">Сирена</button>
+  </div>
+  <div class="alarm-list" id="alarmList"></div>
+</div>
+
+<!-- Счётчик от даты -->
+<div class="panel" id="counter1">
+  <div class="section-title">Сколько прошло с даты</div>
+  <div class="time-inputs">
+    <input type="date" id="counterDate1">
+    <button class="btn" id="counterSet1">Старт</button>
+  </div>
+  <div class="counter-box" id="counterBox1" style="display:none">
+    <div style="color:#8a9bb0; font-size:13px">Прошло с момента:</div>
+    <div id="counterFrom1" style="margin:6px 0"></div>
+    <div class="counter-grid">
+      <div class="counter-cell"><div class="counter-num" id="c1Days">0</div><div class="counter-label">дней</div></div>
+      <div class="counter-cell"><div class="counter-num" id="c1Hours">0</div><div class="counter-label">часов</div></div>
+      <div class="counter-cell"><div class="counter-num" id="c1Mins">0</div><div class="counter-label">минут</div></div>
+      <div class="counter-cell"><div class="counter-num" id="c1Secs">0</div><div class="counter-label">секунд</div></div>
+    </div>
+    <div style="margin-top:15px; color:#8a9bb0; font-size:13px">Всего: <span id="c1Total"></span></div>
+  </div>
+</div>
+
+<!-- Между датами -->
+<div class="panel" id="counter2">
+  <div class="section-title">Между двумя датами</div>
+  <div class="time-inputs">
+    <input type="date" id="counterDateFrom">
+    <span>→</span>
+    <input type="date" id="counterDateTo">
+    <button class="btn" id="counterSet2">Посчитать</button>
+  </div>
+  <div class="counter-box" id="counterBox2" style="display:none">
+    <div style="color:#8a9bb0; font-size:13px">Разница:</div>
+    <div id="counterFrom2" style="margin:6px 0"></div>
+    <div class="counter-grid">
+      <div class="counter-cell"><div class="counter-num" id="c2Days">0</div><div class="counter-label">дней</div></div>
+      <div class="counter-cell"><div class="counter-num" id="c2Hours">0</div><div class="counter-label">часов</div></div>
+      <div class="counter-cell"><div class="counter-num" id="c2Mins">0</div><div class="counter-label">минут</div></div>
+      <div class="counter-cell"><div class="counter-num" id="c2Secs">0</div><div class="counter-label">секунд</div></div>
+    </div>
+    <div style="margin-top:15px; color:#8a9bb0; font-size:13px">Всего: <span id="c2Total"></span></div>
+  </div>
+</div>
+
+<!-- Возраст -->
+<div class="panel" id="age">
+  <div class="section-title">Точный возраст + интересная статистика</div>
+  <div class="time-inputs">
+    <input type="date" id="birthDate">
+    <button class="btn" id="ageCalc">Рассчитать</button>
+  </div>
+  <div id="ageResult" style="display:none">
+    <div class="big-time" id="ageDisplay" style="font-size:48px">0 лет</div>
+    <div style="color:#8a9bb0" id="ageDetail"></div>
+    <div class="stat-grid">
+      <div class="stat-cell"><div class="stat-num" id="ageMonths">0</div><div class="stat-label">месяцев</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageWeeks">0</div><div class="stat-label">недель</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageHours">0</div><div class="stat-label">часов</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageMinutes">0</div><div class="stat-label">минут</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageHeart">0</div><div class="stat-label">ударов сердца</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageBreath">0</div><div class="stat-label">вдохов</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageSleep">0</div><div class="stat-label">часов сна</div></div>
+      <div class="stat-cell"><div class="stat-num" id="ageOrbits">0</div><div class="stat-label">оборотов Земли</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- Дыхание -->
+<div class="panel" id="breath">
+  <div class="section-title">Дыхательная гимнастика</div>
+  <div class="mode-selector">
+    <button class="mode-btn active" data-pattern="4-4-4">4-4-4</button>
+    <button class="mode-btn" data-pattern="4-7-8">4-7-8</button>
+    <button class="mode-btn" data-pattern="5-5-5">5-5-5</button>
+  </div>
+  <div class="breath-circle" id="breathCircle">Готов</div>
+  <div style="color:#8a9bb0; margin:10px 0">
+    Циклов: <span id="breathCycles">0</span>
+  </div>
+  <div class="controls">
+    <button class="btn" id="breathStart">Старт</button>
+    <button class="btn danger" id="breathStop">Стоп</button>
+  </div>
+</div>
+
+<!-- Метроном -->
+<div class="panel" id="metronome">
+  <div class="section-title">Метроном</div>
+  <div class="big-time" id="bpmDisplay">120 BPM</div>
+  <div class="metronome-pendulum" id="pendulum"></div>
+  <div class="time-inputs">
+    <input type="number" id="bpmInput" min="30" max="300" value="120" style="width:100px">
+    <span>BPM</span>
+  </div>
+  <div class="cooking-presets">
+    <button class="preset-btn" data-bpm="60">60</button>
+    <button class="preset-btn" data-bpm="80">80</button>
+    <button class="preset-btn" data-bpm="100">100</button>
+    <button class="preset-btn" data-bpm="120">120</button>
+    <button class="preset-btn" data-bpm="140">140</button>
+    <button class="preset-btn" data-bpm="160">160</button>
+  </div>
+  <div class="controls">
+    <button class="btn" id="metroStart">Старт</button>
+    <button class="btn danger" id="metroStop">Стоп</button>
+  </div>
+</div>
+
+<!-- Помодоро -->
+<div class="panel" id="pomodoro">
+  <div class="section-title">Техника Помодоро</div>
+  <div class="pomodoro-status" id="pomoStatus">Работа</div>
+  <div class="pomodoro-display" id="pomoDisplay">25:00</div>
+  <div class="pomodoro-rounds" id="pomoRounds"></div>
+  <div class="controls">
+    <button class="btn" id="pomoStart">Старт</button>
+    <button class="btn secondary" id="pomoSkip">Пропустить</button>
+    <button class="btn danger" id="pomoReset">Сброс</button>
+  </div>
+</div>
+
+<!-- Луна -->
+<div class="panel" id="moon">
+  <div class="section-title">Фаза луны сегодня</div>
+  <div class="moon-display" id="moonEmoji">🌕</div>
+  <div class="moon-info">
+    <div style="font-size:18px" id="moonName">Полнолуние</div>
+    <div style="color:#8a9bb0; margin-top:8px" id="moonIllum">Освещённость: 100%</div>
+    <div style="color:#8a9bb0; margin-top:4px" id="moonAge">Возраст луны: 14 дней</div>
+  </div>
+</div>
+
+<script>
+// ===== НАВИГАЦИЯ =====
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.onclick = () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById(btn.dataset.tab).classList.add('active');
+  };
+});
+
+// ===== ПОЛНЫЙ ЭКРАН =====
+function toggleFullscreen() {
+  const fs = document.createElement('div');
+  fs.className = 'fullscreen-mode';
+  fs.innerHTML = `
+    <button class="fullscreen-close" onclick="this.parentElement.remove()">✕ Закрыть</button>
+    <div class="big-time" id="fsTime">00:00:00</div>
+    <div class="date" id="fsDate">—</div>
+  `;
+  document.body.appendChild(fs);
+  function upd() {
+    if (!fs.parentElement) return;
+    const n = new Date();
+    document.getElementById('fsTime').textContent = n.toLocaleTimeString('ru-RU');
+    document.getElementById('fsDate').textContent = n.toLocaleDateString('ru-RU', {
+      weekday:'long', year:'numeric', month:'long', day:'numeric'
+    });
+    requestAnimationFrame(upd);
+  }
+  upd();
+}
+
+// ===== ЧАСЫ =====
+function updateClock() {
+  const now = new Date();
+  document.getElementById('nowTime').textContent = now.toLocaleTimeString('ru-RU');
+  document.getElementById('nowDate').textContent = now.toLocaleDateString('ru-RU', {
+    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+  });
+  const start = new Date(now.getFullYear(), 0, 0);
+  const diff = now - start;
+  const dayOfYear = Math.floor(diff / 86400000);
+  document.getElementById('dayOfYear').textContent = dayOfYear;
+  const onejan = new Date(now.getFullYear(), 0, 1);
+  const weekNum = Math.ceil((((now - onejan) / 86400000) + onejan.getDay() + 1) / 7);
+  document.getElementById('weekNum').textContent = weekNum;
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+// ===== ЗВУКИ =====
+let selectedSoundTimer = 'beep';
+let selectedSoundAlarm = 'beep';
+
+function setupSoundSelector(containerId, setter) {
+  document.querySelectorAll(`#${containerId} .sound-btn`).forEach(btn => {
+    btn.onclick = function() {
+      document.querySelectorAll(`#${containerId} .sound-btn`).forEach(b => b.classList.remove('active'));
+      this.classList.add('active');
+      setter(this.dataset.sound);
+      playSound(this.dataset.sound);
+    };
+  });
+}
+setupSoundSelector('timerSounds', s => selectedSoundTimer = s);
+setupSoundSelector('alarmSounds', s => selectedSoundAlarm = s);
+
+function playSound(type) {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const now = ctx.currentTime;
+    if (type === 'beep') {
+      [0, 0.3, 0.6].forEach(d => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 880; o.type = 'sine';
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.3, now+d);
+        g.gain.exponentialRampToValueAtTime(0.001, now+d+0.25);
+        o.start(now+d); o.stop(now+d+0.25);
+      });
+    } else if (type === 'bell') {
+      [440, 880, 1320].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.3/(i+1), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now+3);
+        o.start(); o.stop(now+3);
+      });
+    } else if (type === 'alarm') {
+      for (let i = 0; i < 8; i++) {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = 600 + (i%2)*200;
+        o.type = 'square';
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.2, now+i*0.2);
+        g.gain.exponentialRampToValueAtTime(0.001, now+i*0.2+0.15);
+        o.start(now+i*0.2); o.stop(now+i*0.2+0.15);
+      }
+    } else if (type === 'chime') {
+      [523, 659, 784, 1047, 784, 1047].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.3, now+i*0.25);
+        g.gain.exponentialRampToValueAtTime(0.001, now+i*0.25+0.5);
+        o.start(now+i*0.25); o.stop(now+i*0.25+0.5);
+      });
+    } else if (type === 'gong') {
+      [110, 220, 330].forEach((f, i) => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.value = f; o.type = 'sine';
+        o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.4/(i+1), now);
+        g.gain.exponentialRampToValueAtTime(0.001, now+5);
+        o.start(); o.stop(now+5);
+      });
+    } else if (type === 'siren') {
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = 'sawtooth';
+      o.connect(g); g.connect(ctx.destination);
+      g.gain.setValueAtTime(0.2, now);
+      for (let i = 0; i < 6; i++) {
+        o.frequency.setValueAtTime(400, now+i*0.5);
+        o.frequency.linearRampToValueAtTime(800, now+i*0.5+0.25);
+        o.frequency.linearRampToValueAtTime(400, now+i*0.5+0.5);
+      }
+      g.gain.exponentialRampToValueAtTime(0.001, now+3);
+      o.start(); o.stop(now+3);
+    }
+  } catch(e) {}
+}
+
+// ===== ТАЙМЕР =====
+let timerInterval = null, timerRemain = 0, timerRunning = false;
+const tD = document.getElementById('timerDisplay');
+function fmtTimer(s) {
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), sec = s%60;
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}`;
+}
+function updateTimerInputs() {
+  const h = +document.getElementById('tH').value || 0;
+  const m = +document.getElementById('tM').value || 0;
+  const s = +document.getElementById('tS').value || 0;
+  tD.textContent = fmtTimer(h*3600 + m*60 + s);
+}
+['tH','tM','tS'].forEach(id => document.getElementById(id).oninput = updateTimerInputs);
+
+document.querySelectorAll('#timer .preset-btn').forEach(btn => {
+  btn.onclick = () => {
+    const sec = +btn.dataset.sec;
+    document.getElementById('tH').value = Math.floor(sec/3600);
+    document.getElementById('tM').value = Math.floor((sec%3600)/60);
+    document.getElementById('tS').value = sec%60;
+    updateTimerInputs();
+  };
+});
+
+document.getElementById('timerStart').onclick = () => {
+  if (timerRunning) return;
+  if (timerRemain === 0) {
+    const h = +document.getElementById('tH').value || 0;
+    const m = +document.getElementById('tM').value || 0;
+    const s = +document.getElementById('tS').value || 0;
+    timerRemain = h*3600 + m*60 + s;
+  }
+  if (timerRemain <= 0) return;
+  timerRunning = true;
+  timerInterval = setInterval(() => {
+    timerRemain--;
+    tD.textContent = fmtTimer(timerRemain);
+    if (timerRemain <= 0) {
+      clearInterval(timerInterval);
+      timerRunning = false;
+      playSound(selectedSoundTimer);
+      alert('⏰ Таймер завершён!');
+    }
+  }, 1000);
+};
+document.getElementById('timerPause').onclick = () => {
+  clearInterval(timerInterval); timerRunning = false;
+};
+document.getElementById('timerReset').onclick = () => {
+  clearInterval(timerInterval); timerRunning = false; timerRemain = 0;
+  updateTimerInputs();
+};
+
+// ===== СЕКУНДОМЕР =====
+let swInterval = null, swStart = 0, swElapsed = 0, swRunning = false, lapCount = 0;
+const swD = document.getElementById('swDisplay');
+const swLaps = document.getElementById('swLaps');
+function fmtSw(ms) {
+  const h = Math.floor(ms/3600000);
+  const m = Math.floor((ms%3600000)/60000);
+  const s = Math.floor((ms%60000)/1000);
+  const cs = Math.floor((ms%1000)/10);
+  return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}.${String(cs).padStart(2,'0')}`;
+}
+document.getElementById('swStart').onclick = function() {
+  if (!swRunning) {
+    swStart = Date.now() - swElapsed;
+    swInterval = setInterval(() => {
+      swElapsed = Date.now() - swStart;
+      swD.textContent = fmtSw(swElapsed);
+    }, 30);
+    swRunning = true; this.textContent = 'Стоп';
+  } else {
+    clearInterval(swInterval);
+    swRunning = false; this.textContent = 'Старт';
+  }
+};
+document.getElementById('swLap').onclick = () => {
+  lapCount++;
+  const div = document.createElement('div');
+  div.className = 'lap';
+  div.innerHTML = `<span>Круг ${lapCount}</span><span>${fmtSw(swElapsed)}</span>`;
+  swLaps.prepend(div);
+};
+document.getElementById('swReset').onclick = () => {
+  clearInterval(swInterval); swRunning = false; swElapsed = 0; lapCount = 0;
+  swD.textContent = '00:00:00.00';
+  swLaps.innerHTML = '';
+  document.getElementById('swStart').textContent = 'Старт';
+};
+
+// ===== МИРОВЫЕ ЧАСЫ =====
+const cities = [
+  // РОССИЯ
+  {name:'Москва',tz:'Europe/Moscow'},{name:'Санкт-Петербург',tz:'Europe/Moscow'},
+  {name:'Казань',tz:'Europe/Moscow'},{name:'Нижний Новгород',tz:'Europe/Moscow'},
+  {name:'Ростов-на-Дону',tz:'Europe/Moscow'},{name:'Сочи',tz:'Europe/Moscow'},
+  {name:'Воронеж',tz:'Europe/Moscow'},{name:'Краснодар',tz:'Europe/Moscow'},
+  {name:'Самара',tz:'Europe/Samara'},{name:'Калининград',tz:'Europe/Kaliningrad'},
+  {name:'Екатеринбург',tz:'Asia/Yekaterinburg'},{name:'Челябинск',tz:'Asia/Yekaterinburg'},
+  {name:'Пермь',tz:'Asia/Yekaterinburg'},{name:'Уфа',tz:'Asia/Yekaterinburg'},
+  {name:'Тюмень',tz:'Asia/Yekaterinburg'},{name:'Оренбург',tz:'Asia/Yekaterinburg'},
+  {name:'Омск',tz:'Asia/Omsk'},{name:'Новосибирск',tz:'Asia/Novosibirsk'},
+  {name:'Томск',tz:'Asia/Tomsk'},{name:'Красноярск',tz:'Asia/Krasnoyarsk'},
+  {name:'Иркутск',tz:'Asia/Irkutsk'},{name:'Улан-Удэ',tz:'Asia/Irkutsk'},
+  {name:'Якутск',tz:'Asia/Yakutsk'},{name:'Чита',tz:'Asia/Yakutsk'},
+  {name:'Владивосток',tz:'Asia/Vladivostok'},{name:'Хабаровск',tz:'Asia/Vladivostok'},
+  {name:'Магадан',tz:'Asia/Magadan'},{name:'Петропавловск-Камчатский',tz:'Asia/Kamchatka'},
+  {name:'Мурманск',tz:'Europe/Moscow'},{name:'Архангельск',tz:'Europe/Moscow'},
+  {name:'Волгоград',tz:'Europe/Volgograd'},{name:'Астрахань',tz:'Europe/Astrakhan'},
+  {name:'Саратов',tz:'Europe/Saratov'},{name:'Ульяновск',tz:'Europe/Ulyanovsk'},
+  {name:'Ижевск',tz:'Europe/Samara'},{name:'Киров',tz:'Europe/Kirov'},
+  // ЕВРОПА
+  {name:'Лондон',tz:'Europe/London'},{name:'Манчестер',tz:'Europe/London'},
+  {name:'Эдинбург',tz:'Europe/London'},{name:'Бирмингем',tz:'Europe/London'},
+  {name:'Ливерпуль',tz:'Europe/London'},{name:'Париж',tz:'Europe/Paris'},
+  {name:'Лион',tz:'Europe/Paris'},{name:'Марсель',tz:'Europe/Paris'},
+  {name:'Ницца',tz:'Europe/Paris'},{name:'Берлин',tz:'Europe/Berlin'},
+  {name:'Мюнхен',tz:'Europe/Berlin'},{name:'Гамбург',tz:'Europe/Berlin'},
+  {name:'Франкфурт',tz:'Europe/Berlin'},{name:'Кёльн',tz:'Europe/Berlin'},
+  {name:'Мадрид',tz:'Europe/Madrid'},{name:'Барселона',tz:'Europe/Madrid'},
+  {name:'Валенсия',tz:'Europe/Madrid'},{name:'Севилья',tz:'Europe/Madrid'},
+  {name:'Рим',tz:'Europe/Rome'},{name:'Милан',tz:'Europe/Rome'},
+  {name:'Неаполь',tz:'Europe/Rome'},{name:'Венеция',tz:'Europe/Rome'},
+  {name:'Флоренция',tz:'Europe/Rome'},{name:'Амстердам',tz:'Europe/Amsterdam'},
+  {name:'Брюссель',tz:'Europe/Brussels'},{name:'Вена',tz:'Europe/Vienna'},
+  {name:'Цюрих',tz:'Europe/Zurich'},{name:'Женева',tz:'Europe/Zurich'},
+  {name:'Стокгольм',tz:'Europe/Stockholm'},{name:'Осло',tz:'Europe/Oslo'},
+  {name:'Копенгаген',tz:'Europe/Copenhagen'},{name:'Хельсинки',tz:'Europe/Helsinki'},
+  {name:'Варшава',tz:'Europe/Warsaw'},{name:'Краков',tz:'Europe/Warsaw'},
+  {name:'Прага',tz:'Europe/Prague'},{name:'Будапешт',tz:'Europe/Budapest'},
+  {name:'Бухарест',tz:'Europe/Bucharest'},{name:'София',tz:'Europe/Sofia'},
+  {name:'Афины',tz:'Europe/Athens'},{name:'Салоники',tz:'Europe/Athens'},
+  {name:'Стамбул',tz:'Europe/Istanbul'},{name:'Анкара',tz:'Europe/Istanbul'},
+  {name:'Измир',tz:'Europe/Istanbul'},{name:'Анталья',tz:'Europe/Istanbul'},
+  {name:'Киев',tz:'Europe/Kyiv'},{name:'Минск',tz:'Europe/Minsk'},
+  {name:'Вильнюс',tz:'Europe/Vilnius'},{name:'Рига',tz:'Europe/Riga'},
+  {name:'Таллин',tz:'Europe/Tallinn'},{name:'Дублин',tz:'Europe/Dublin'},
+  {name:'Лиссабон',tz:'Europe/Lisbon'},{name:'Порту',tz:'Europe/Lisbon'},
+  {name:'Рейкьявик',tz:'Atlantic/Reykjavik'},{name:'Белград',tz:'Europe/Belgrade'},
+  {name:'Загреб',tz:'Europe/Zagreb'},{name:'Сараево',tz:'Europe/Sarajevo'},
+  {name:'Тирана',tz:'Europe/Tirane'},{name:'Скопье',tz:'Europe/Skopje'},
+  {name:'Кишинёв',tz:'Europe/Chisinau'},{name:'Тбилиси',tz:'Asia/Tbilisi'},
+  {name:'Ереван',tz:'Asia/Yerevan'},{name:'Баку',tz:'Asia/Baku'},
+  // АЗИЯ
+  {name:'Токио',tz:'Asia/Tokyo'},{name:'Осака',tz:'Asia/Tokyo'},
+  {name:'Киото',tz:'Asia/Tokyo'},{name:'Иокогама',tz:'Asia/Tokyo'},
+  {name:'Саппоро',tz:'Asia/Tokyo'},{name:'Пекин',tz:'Asia/Shanghai'},
+  {name:'Шанхай',tz:'Asia/Shanghai'},{name:'Гуанчжоу',tz:'Asia/Shanghai'},
+  {name:'Шэньчжэнь',tz:'Asia/Shanghai'},{name:'Чэнду',tz:'Asia/Shanghai'},
+  {name:'Ухань',tz:'Asia/Shanghai'},{name:'Ханчжоу',tz:'Asia/Shanghai'},
+  {name:'Нанкин',tz:'Asia/Shanghai'},{name:'Сиань',tz:'Asia/Shanghai'},
+  {name:'Гонконг',tz:'Asia/Hong_Kong'},{name:'Макао',tz:'Asia/Macau'},
+  {name:'Тайбэй',tz:'Asia/Taipei'},{name:'Сеул',tz:'Asia/Seoul'},
+  {name:'Пусан',tz:'Asia/Seoul'},{name:'Пхеньян',tz:'Asia/Pyongyang'},
+  {name:'Улан-Батор',tz:'Asia/Ulaanbaatar'},{name:'Бангкок',tz:'Asia/Bangkok'},
+  {name:'Чиангмай',tz:'Asia/Bangkok'},{name:'Пхукет',tz:'Asia/Bangkok'},
+  {name:'Сингапур',tz:'Asia/Singapore'},{name:'Куала-Лумпур',tz:'Asia/Kuala_Lumpur'},
+  {name:'Джакарта',tz:'Asia/Jakarta'},{name:'Сурабая',tz:'Asia/Jakarta'},
+  {name:'Манила',tz:'Asia/Manila'},{name:'Себу',tz:'Asia/Manila'},
+  {name:'Хошимин',tz:'Asia/Ho_Chi_Minh'},{name:'Ханой',tz:'Asia/Ho_Chi_Minh'},
+  {name:'Дели',tz:'Asia/Kolkata'},{name:'Мумбаи',tz:'Asia/Kolkata'},
+  {name:'Бангалор',tz:'Asia/Kolkata'},{name:'Ченнаи',tz:'Asia/Kolkata'},
+  {name:'Хайдерабад',tz:'Asia/Kolkata'},{name:'Джайпур',tz:'Asia/Kolkata'},
+  {name:'Карачи',tz:'Asia/Karachi'},{name:'Лахор',tz:'Asia/Karachi'},
+  {name:'Исламабад',tz:'Asia/Karachi'},{name:'Дакка',tz:'Asia/Dhaka'},
+  {name:'Коломбо',tz:'Asia/Colombo'},{name:'Катманду',tz:'Asia/Kathmandu'},
+  {name:'Дубай',tz:'Asia/Dubai'},{name:'Абу-Даби',tz:'Asia/Dubai'},
+  {name:'Доха',tz:'Asia/Qatar'},{name:'Эр-Рияд',tz:'Asia/Riyadh'},
+  {name:'Джидда',tz:'Asia/Riyadh'},{name:'Мекка',tz:'Asia/Riyadh'},
+  {name:'Кувейт',tz:'Asia/Kuwait'},{name:'Маскат',tz:'Asia/Muscat'},
+  {name:'Амман',tz:'Asia/Amman'},{name:'Бейрут',tz:'Asia/Beirut'},
+  {name:'Дамаск',tz:'Asia/Damascus'},{name:'Иерусалим',tz:'Asia/Jerusalem'},
+  {name:'Тель-Авив',tz:'Asia/Jerusalem'},{name:'Багдад',tz:'Asia/Baghdad'},
+  {name:'Тегеран',tz:'Asia/Tehran'},{name:'Исфахан',tz:'Asia/Tehran'},
+  {name:'Кабул',tz:'Asia/Kabul'},{name:'Янгон',tz:'Asia/Yangon'},
+  {name:'Астана',tz:'Asia/Almaty'},{name:'Алматы',tz:'Asia/Almaty'},
+  {name:'Ташкент',tz:'Asia/Tashkent'},{name:'Бишкек',tz:'Asia/Bishkek'},
+  {name:'Душанбе',tz:'Asia/Dushanbe'},{name:'Ашхабад',tz:'Asia/Ashgabat'},
+  // АФРИКА
+  {name:'Каир',tz:'Africa/Cairo'},{name:'Александрия',tz:'Africa/Cairo'},
+  {name:'Кейптаун',tz:'Africa/Johannesburg'},{name:'Йоханнесбург',tz:'Africa/Johannesburg'},
+  {name:'Дурбан',tz:'Africa/Johannesburg'},{name:'Лагос',tz:'Africa/Lagos'},
+  {name:'Абуджа',tz:'Africa/Lagos'},{name:'Найроби',tz:'Africa/Nairobi'},
+  {name:'Касабланка',tz:'Africa/Casablanca'},{name:'Марракеш',tz:'Africa/Casablanca'},
+  {name:'Аддис-Абеба',tz:'Africa/Addis_Ababa'},{name:'Аккра',tz:'Africa/Accra'},
+  {name:'Алжир',tz:'Africa/Algiers'},{name:'Тунис',tz:'Africa/Tunis'},
+  {name:'Триполи',tz:'Africa/Tripoli'},{name:'Хартум',tz:'Africa/Khartoum'},
+  {name:'Киншаса',tz:'Africa/Kinshasa'},{name:'Луанда',tz:'Africa/Luanda'},
+  {name:'Дар-эс-Салам',tz:'Africa/Dar_es_Salaam'},{name:'Кампала',tz:'Africa/Kampala'},
+  {name:'Дакар',tz:'Africa/Dakar'},{name:'Абиджан',tz:'Africa/Abidjan'},
+  {name:'Виндхук',tz:'Africa/Windhoek'},{name:'Габороне',tz:'Africa/Gaborone'},
+  // СЕВ. АМЕРИКА
+  {name:'Нью-Йорк',tz:'America/New_York'},{name:'Вашингтон',tz:'America/New_York'},
+  {name:'Бостон',tz:'America/New_York'},{name:'Майами',tz:'America/New_York'},
+  {name:'Атланта',tz:'America/New_York'},{name:'Филадельфия',tz:'America/New_York'},
+  {name:'Орландо',tz:'America/New_York'},{name:'Чикаго',tz:'America/Chicago'},
+  {name:'Хьюстон',tz:'America/Chicago'},{name:'Даллас',tz:'America/Chicago'},
+  {name:'Новый Орлеан',tz:'America/Chicago'},{name:'Миннеаполис',tz:'America/Chicago'},
+  {name:'Денвер',tz:'America/Denver'},{name:'Финикс',tz:'America/Phoenix'},
+  {name:'Лос-Анджелес',tz:'America/Los_Angeles'},{name:'Сан-Франциско',tz:'America/Los_Angeles'},
+  {name:'Сиэтл',tz:'America/Los_Angeles'},{name:'Лас-Вегас',tz:'America/Los_Angeles'},
+  {name:'Сан-Диего',tz:'America/Los_Angeles'},{name:'Анкоридж',tz:'America/Anchorage'},
+  {name:'Гонолулу',tz:'Pacific/Honolulu'},{name:'Торонто',tz:'America/Toronto'},
+  {name:'Монреаль',tz:'America/Toronto'},{name:'Ванкувер',tz:'America/Vancouver'},
+  {name:'Калгари',tz:'America/Edmonton'},{name:'Мехико',tz:'America/Mexico_City'},
+  {name:'Гвадалахара',tz:'America/Mexico_City'},{name:'Канкун',tz:'America/Cancun'},
+  {name:'Гавана',tz:'America/Havana'},{name:'Панама',tz:'America/Panama'},
+  {name:'Гватемала',tz:'America/Guatemala'},
+  // ЮЖ. АМЕРИКА
+  {name:'Сан-Паулу',tz:'America/Sao_Paulo'},{name:'Рио-де-Жанейро',tz:'America/Sao_Paulo'},
+  {name:'Бразилиа',tz:'America/Sao_Paulo'},{name:'Буэнос-Айрес',tz:'America/Argentina/Buenos_Aires'},
+  {name:'Сантьяго',tz:'America/Santiago'},{name:'Лима',tz:'America/Lima'},
+  {name:'Богота',tz:'America/Bogota'},{name:'Каракас',tz:'America/Caracas'},
+  {name:'Кито',tz:'America/Guayaquil'},{name:'Ла-Пас',tz:'America/La_Paz'},
+  {name:'Асунсьон',tz:'America/Asuncion'},{name:'Монтевидео',tz:'America/Montevideo'},
+  // ОКЕАНИЯ
+  {name:'Сидней',tz:'Australia/Sydney'},{name:'Мельбурн',tz:'Australia/Melbourne'},
+  {name:'Брисбен',tz:'Australia/Brisbane'},{name:'Перт',tz:'Australia/Perth'},
+  {name:'Аделаида',tz:'Australia/Adelaide'},{name:'Окленд',tz:'Pacific/Auckland'},
+  {name:'Веллингтон',tz:'Pacific/Auckland'},{name:'Сува',tz:'Pacific/Fiji'},
+  {name:'Папеете',tz:'Pacific/Tahiti'}
+];
+
+document.getElementById('cityCount').textContent = cities.length;
+
+function updateWorld() {
+  const list = document.getElementById('worldList');
+  const search = document.getElementById('worldSearch').value.toLowerCase().trim();
+  list.innerHTML = '';
+  const now = new Date();
+  const filtered = cities.filter(c => c.name.toLowerCase().includes(search));
+  filtered.forEach(c => {
+    const t = now.toLocaleTimeString('ru-RU', { timeZone: c.tz, hour:'2-digit', minute:'2-digit', second:'2-digit' });
+    const d = now.toLocaleDateString('ru-RU', { timeZone: c.tz, weekday:'short', day:'numeric', month:'short' });
+    const row = document.createElement('div');
+    row.className = 'city-row';
+    row.innerHTML = `
+      <div>
+        <div class="city-name">${c.name}</div>
+        <div class="city-diff">${d}</div>
+      </div>
+      <div class="city-time">${t}</div>`;
+    list.appendChild(row);
+  });
+  if (filtered.length === 0) {
+    list.innerHTML = '<div style="color:#8a9bb0; padding:20px">Ничего не найдено</div>';
+  }
+}
+document.getElementById('worldSearch').oninput = updateWorld;
+setInterval(updateWorld, 1000);
+updateWorld();
+
+// ===== БУДИЛЬНИК =====
+let alarms = [];
+const alarmList = document.getElementById('alarmList');
+document.getElementById('alarmAdd').onclick = () => {
+  const t = document.getElementById('alarmTime').value;
+  if (!t) return;
+  alarms.push({ time: t, id: Date.now(), sound: selectedSoundAlarm });
+  renderAlarms();
+};
+function renderAlarms() {
+  alarmList.innerHTML = '';
+  if (alarms.length === 0) {
+    alarmList.innerHTML = '<div style="color:#8a9bb0; padding:10px">Нет будильников</div>';
+    return;
+  }
+  alarms.forEach(a => {
+    const div = document.createElement('div');
+    div.className = 'alarm-item';
+    div.innerHTML = `<span style="font-size:20px">${a.time}</span>
+      <button class="btn danger" style="padding:6px 12px">Удалить</button>`;
+    div.querySelector('button').onclick = () => {
+      alarms = alarms.filter(x => x.id !== a.id);
+      renderAlarms();
+    };
+    alarmList.appendChild(div);
+  });
+}
+renderAlarms();
+let lastAlarmFired = '';
+setInterval(() => {
+  const cur = new Date().toTimeString().slice(0,5);
+  if (cur !== lastAlarmFired) {
+    alarms.forEach(a => {
+      if (a.time === cur) {
+        lastAlarmFired = cur;
+        playSound(a.sound);
+        alert(`⏰ Будильник! ${a.time}`);
+      }
+    });
+  }
+}, 1000);
+
+// ===== СЧЁТЧИК 1 =====
+let c1Target = null;
+document.getElementById('counterSet1').onclick = () => {
+  const d = document.getElementById('counterDate1').value;
+  if (!d) return;
+  c1Target = new Date(d + 'T00:00:00');
+  document.getElementById('counterBox1').style.display = 'block';
+  document.getElementById('counterFrom1').textContent = c1Target.toLocaleDateString('ru-RU', {
+    weekday:'long', year:'numeric', month:'long', day:'numeric'
+  });
+};
+function updateCounter1() {
+  if (!c1Target) return;
+  const diff = Date.now() - c1Target.getTime();
+  const abs = Math.abs(diff);
+  document.getElementById('c1Days').textContent = Math.floor(abs/86400000);
+  document.getElementById('c1Hours').textContent = Math.floor((abs%86400000)/3600000);
+  document.getElementById('c1Mins').textContent = Math.floor((abs%3600000)/60000);
+  document.getElementById('c1Secs').textContent = Math.floor((abs%60000)/1000);
+  const totalH = Math.floor(abs/3600000);
+  document.getElementById('c1Total').textContent =
+    `${Math.floor(abs/86400000)} дн · ${totalH} ч · ${Math.floor(abs/60000)} мин` +
+    (diff < 0 ? ' (осталось)' : ' (прошло)');
+}
+setInterval(updateCounter1, 1000);
+
+// ===== СЧЁТЧИК 2 =====
+let c2Start = null, c2End = null;
+document.getElementById('counterSet2').onclick = () => {
+  const d1 = document.getElementById('counterDateFrom').value;
+  const d2 = document.getElementById('counterDateTo').value;
+  if (!d1 || !d2) return;
+  c2Start = new Date(d1 + 'T00:00:00');
+  c2End = new Date(d2 + 'T00:00:00');
+  document.getElementById('counterBox2').style.display = 'block';
+  document.getElementById('counterFrom2').innerHTML = 
+    c2Start.toLocaleDateString('ru-RU', { day:'numeric', month:'short', year:'numeric' }) +
+    ' → ' + c2End.toLocaleDateString('ru-RU', { day:'numeric', month:'short', year:'numeric' });
+  updateCounter2();
+};
+function updateCounter2() {
+  if (!c2Start || !c2End) return;
+  const diff = Math.abs(c2End - c2Start);
+  document.getElementById('c2Days').textContent = Math.floor(diff/86400000);
+  document.getElementById('c2Hours').textContent = Math.floor((diff%86400000)/3600000);
+  document.getElementById('c2Mins').textContent = Math.floor((diff%3600000)/60000);
+  document.getElementById('c2Secs').textContent = Math.floor((diff%60000)/1000);
+  document.getElementById('c2Total').textContent =
+    `${Math.floor(diff/86400000)} дн · ${Math.floor(diff/3600000)} ч · ${Math.floor(diff/60000)} мин`;
+}
+
+// ===== ВОЗРАСТ =====
+let birthDate = null;
+document.getElementById('ageCalc').onclick = () => {
+  const d = document.getElementById('birthDate').value;
+  if (!d) return;
+  birthDate = new Date(d);
+  document.getElementById('ageResult').style.display = 'block';
+  updateAge();
+};
+function updateAge() {
+  if (!birthDate) return;
+  const now = new Date();
+  const diff = now - birthDate;
+  const years = Math.floor(diff / (365.25*86400000));
+  const months = Math.floor(diff / (30.44*86400000));
+  const weeks = Math.floor(diff / (7*86400000));
+  const days = Math.floor(diff / 86400000);
+  const hours = Math.floor(diff / 3600000);
+  const minutes = Math.floor(diff / 60000);
+  document.getElementById('ageDisplay').textContent = `${years} ${plural(years,'год','года','лет')}`;
+  const remMonths = months - years*12;
+  const remDays = days - months*30;
+  document.getElementById('ageDetail').textContent = 
+    `${years} лет, ${remMonths} мес, ${remDays} дн`;
+  document.getElementById('ageMonths').textContent = months.toLocaleString('ru-RU');
+  document.getElementById('ageWeeks').textContent = weeks.toLocaleString('ru-RU');
+  document.getElementById('ageHours').textContent = hours.toLocaleString('ru-RU');
+  document.getElementById('ageMinutes').textContent = minutes.toLocaleString('ru-RU');
+  document.getElementById('ageHeart').textContent = Math.floor(minutes*72).toLocaleString('ru-RU');
+  document.getElementById('ageBreath').textContent = Math.floor(minutes*16).toLocaleString('ru-RU');
+  document.getElementById('ageSleep').textContent = Math.floor(hours/3).toLocaleString('ru-RU');
+  document.getElementById('ageOrbits').textContent = years;
+}
+function plural(n, one, two, five) {
+  let abs = Math.abs(n) % 100;
+  if (abs >= 11 && abs <= 19) return five;
+  abs = abs % 10;
+  if (abs === 1) return one;
+  if (abs >= 2 && abs <= 4) return two;
+  return five;
+}
+setInterval(updateAge, 1000);
+
+// ===== ДЫХАНИЕ =====
+let breathInterval = null, breathPattern = [4,4,4], breathCycles = 0;
+document.querySelectorAll('#breath .mode-btn').forEach(btn => {
+  btn.onclick = function() {
+    document.querySelectorAll('#breath .mode-btn').forEach(b => b.classList.remove('active'));
+    this.classList.add('active');
+    breathPattern = this.dataset.pattern.split('-').map(Number);
+  };
+});
+const breathCircle = document.getElementById('breathCircle');
+document.getElementById('breathStart').onclick = () => {
+  if (breathInterval) return;
+  breathCycles = 0;
+  runBreathCycle();
+};
+document.getElementById('breathStop').onclick = () => {
+  clearInterval(breathInterval);
+  breathInterval = null;
+  breathCircle.className = 'breath-circle';
+  breathCircle.textContent = 'Готов';
+};
+function runBreathCycle() {
+  const phases = [
+    { name: 'Вдох', cls: 'inhale', dur: breathPattern[0] },
+    { name: 'Задержка', cls: 'hold', dur: breathPattern[1] },
+    { name: 'Выдох', cls: 'exhale', dur: breathPattern[2] }
+  ];
+  let phaseIdx = 0, count = phases[0].dur;
+  function tick() {
+    const phase = phases[phaseIdx];
+    breathCircle.className = 'breath-circle ' + phase.cls;
+    breathCircle.textContent = phase.name + '\n' + count;
+    count--;
+    if (count < 0) {
+      phaseIdx++;
+      if (phaseIdx >= phases.length) {
+        phaseIdx = 0;
+        breathCycles++;
+        document.getElementById('breathCycles').textContent = breathCycles;
+      }
+      count = phases[phaseIdx].dur;
+    }
+  }
+  tick();
+  breathInterval = setInterval(tick, 1000);
+}
+
+// ===== МЕТРОНОМ =====
+let metroInterval = null, metroSide = false;
+const pendulum = document.getElementById('pendulum');
+const bpmInput = document.getElementById('bpmInput');
+const bpmDisplay = document.getElementById('bpmDisplay');
+bpmInput.oninput = () => {
+  bpmDisplay.textContent = bpmInput.value + ' BPM';
+  if (metroInterval) {
+    clearInterval(metroInterval);
+    startMetro();
+  }
+};
+document.querySelectorAll('#metronome .preset-btn').forEach(btn => {
+  btn.onclick = () => {
+    bpmInput.value = btn.dataset.bpm;
+    bpmDisplay.textContent = btn.dataset.bpm + ' BPM';
+    if (metroInterval) {
+      clearInterval(metroInterval);
+      startMetro();
+    }
+  };
+});
+document.getElementById('metroStart').onclick = () => {
+  if (metroInterval) return;
+  startMetro();
+};
+document.getElementById('metroStop').onclick = () => {
+  clearInterval(metroInterval);
+  metroInterval = null;
+  pendulum.className = 'metronome-pendulum';
+};
+function startMetro() {
+  const bpm = +bpmInput.value;
+  const ms = 60000 / bpm;
+  pendulum.style.transition = `transform ${ms/1000}s linear`;
+  metroInterval = setInterval(() => {
+    metroSide = !metroSide;
+    pendulum.className = 'metronome-pendulum ' + (metroSide ? 'left' : 'right');
+    playMetroClick();
+  }, ms);
+}
+function playMetroClick() {
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.frequency.value = 1200; o.type = 'sine';
+    o.connect(g); g.connect(ctx.destination);
+    g.gain.setValueAtTime(0.2, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.05);
+    o.start(); o.stop(ctx.currentTime + 0.05);
+  } catch(e) {}
+}
+
+// ===== ПОМОДОРО =====
+let pomoState = 'work', pomoTime = 25*60, pomoInterval = null, pomoRounds = 0;
+const WORK_TIME = 25*60, BREAK_TIME = 5*60, LONG_BREAK = 15*60;
+const pomoDisplay = document.getElementById('pomoDisplay');
+const pomoStatus = document.getElementById('pomoStatus');
+const pomoRoundsEl = document.getElementById('pomoRounds');
+function renderPomoRounds() {
+  pomoRoundsEl.innerHTML = '';
+  for (let i = 0; i < 4; i++) {
+    const dot = document.createElement('div');
+    dot.className = 'pomodoro-dot';
+    if (i < pomoRounds % 4) dot.classList.add('done');
+    if (i === pomoRounds % 4 && pomoState === 'work') dot.classList.add('active');
+    pomoRoundsEl.appendChild(dot);
+  }
+}
+function updatePomoDisplay() {
+  const m = Math.floor(pomoTime/60), s = pomoTime%60;
+  pomoDisplay.textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+document.getElementById('pomoStart').onclick = () => {
+  if (pomoInterval) return;
+  pomoInterval = setInterval(() => {
+    pomoTime--;
+    updatePomoDisplay();
+    if (pomoTime <= 0) {
+      clearInterval(pomoInterval);
+      pomoInterval = null;
+      playSound('chime');
+      if (pomoState === 'work') {
+        pomoRounds++;
+        pomoState = (pomoRounds % 4 === 0) ? 'longbreak' : 'break';
+        pomoTime = (pomoState === 'longbreak') ? LONG_BREAK : BREAK_TIME;
+        pomoStatus.textContent = pomoState === 'longbreak' ? 'Длинный перерыв' : 'Перерыв';
+      } else {
+        pomoState = 'work';
+        pomoTime = WORK_TIME;
+        pomoStatus.textContent = 'Работа';
+      }
+      renderPomoRounds();
+      updatePomoDisplay();
+      alert(pomoStatus.textContent + ' начался!');
+    }
+  }, 1000);
+};
+document.getElementById('pomoSkip').onclick = () => {
+  clearInterval(pomoInterval);
+  pomoInterval = null;
+  if (pomoState === 'work') {
+    pomoState = 'break';
+    pomoTime = BREAK_TIME;
+    pomoStatus.textContent = 'Перерыв';
+  } else {
+    pomoState = 'work';
+    pomoTime = WORK_TIME;
+    pomoStatus.textContent = 'Работа';
+  }
+  updatePomoDisplay();
+};
+document.getElementById('pomoReset').onclick = () => {
+  clearInterval(pomoInterval);
+  pomoInterval = null;
+  pomoState = 'work';
+  pomoTime = WORK_TIME;
+  pomoRounds = 0;
+  pomoStatus.textContent = 'Работа';
+  renderPomoRounds();
+  updatePomoDisplay();
+};
+renderPomoRounds();
+updatePomoDisplay();
+
+// ===== ЛУНА =====
+function getMoonPhase() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth() + 1;
+  const day = now.getDate();
+  let c = 0, e = 0, jd = 0, b = 0;
+  if (month < 3) {
+    jd = 365.25 * (year - 1) + 30.6001 * (month + 13) + day - 694039.09;
+  } else {
+    jd = 365.25 * year + 30.6001 * (month + 1) + day - 694039.09;
+  }
+  jd /= 29.5305882;
+  b = parseInt(jd);
+  jd -= b;
+  const age = Math.round(jd * 29.5305882);
+  let phase, emoji, name, illum;
+  if (age < 1) { phase = 0; emoji = '🌑'; name = 'Новолуние'; illum = 0; }
+  else if (age < 7) { phase = 1; emoji = '🌒'; name = 'Растущий серп'; illum = Math.round(age/7.4*50); }
+  else if (age < 8) { phase = 2; emoji = '🌓'; name = 'Первая четверть'; illum = 50; }
+  else if (age < 14) { phase = 3; emoji = '🌔'; name = 'Растущая луна'; illum = 50 + Math.round((age-7)/7.4*50); }
+  else if (age < 16) { phase = 4; emoji = '🌕'; name = 'Полнолуние'; illum = 100; }
+  else if (age < 22) { phase = 5; emoji = '🌖'; name = 'Убывающая луна'; illum = 100 - Math.round((age-15)/7.4*50); }
+  else if (age < 23) { phase = 6; emoji = '🌗'; name = 'Последняя четверть'; illum = 50; }
+  else { phase = 7; emoji = '🌘'; name = 'Убывающий серп'; illum = Math.round((29-age)/7.4*50); }
+  document.getElementById('moonEmoji').textContent = emoji;
+  document.getElementById('moonName').textContent = name;
+  document.getElementById('moonIllum').textContent = `Освещённость: ${illum}%`;
+  document.getElementById('moonAge').textContent = `Возраст луны: ${age} дней`;
+}
+getMoonPhase();
+</script>
+</body>
+</html>
